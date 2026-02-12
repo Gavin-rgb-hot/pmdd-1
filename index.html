@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- iPhone 核心适配：禁止缩放，适配刘海屏 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <!-- 让 iOS 识别为 Web App -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="MoonFlow">
+    
+    <title>MoonFlow</title>
+    <style>
+        :root {
+            --bg-color: #f3f6f8;
+            --primary-soft: #e0c3fc;
+            --primary-deep: #8ec5fc;
+            --text-color: #5d5d6d;
+            --card-bg: rgba(255, 255, 255, 0.90);
+            --shadow: 0 10px 30px rgba(112, 144, 176, 0.15);
+            --safe-area-top: env(safe-area-inset-top);
+            --safe-area-bottom: env(safe-area-inset-bottom);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent; /* 去除点击高亮 */
+            touch-action: manipulation; /* 优化点击响应 */
+        }
+
+        body {
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: var(--text-color);
+            height: 100vh;
+            /* 适配刘海屏 */
+            padding-top: var(--safe-area-top);
+            padding-bottom: var(--safe-area-bottom);
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* 动态背景 */
+        .background-blobs {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.6;
+            animation: float 20s infinite alternate;
+        }
+
+        .blob-1 { top: -10%; left: -10%; width: 60vw; height: 60vw; background: var(--primary-soft); }
+        .blob-2 { bottom: -10%; right: -10%; width: 70vw; height: 70vw; background: var(--primary-deep); animation-delay: -5s; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(30px, 50px); }
+        }
+
+        /* 主容器 */
+        .app-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background: rgba(255,255,255,0.2);
+            /* iOS 只有在全屏模式下才显得更融合 */
+        }
+
+        /* 头部 */
+        header {
+            padding: 15px;
+            text-align: center;
+            margin-top: 10px;
+        }
+        
+        header h1 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: #7b7b8b;
+        }
+
+        /* 内容区域 */
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            position: relative;
+            /* 隐藏滚动条但保留功能 */
+            -webkit-overflow-scrolling: touch; 
+        }
+
+        .content-area::-webkit-scrollbar { display: none; }
+
+        .section {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+            animation: fadeIn 0.4s ease;
+            padding-bottom: 20px;
+        }
+
+        .section.active { display: flex; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 导航栏 */
+        .nav-bar {
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 10px 25px 10px; /* 底部留白给 Home Indicator */
+            background: rgba(255,255,255,0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255,255,255,0.3);
+            border-radius: 20px 20px 0 0;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.02);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            color: #aaa;
+            transition: all 0.3s;
+            font-size: 0.7rem;
+            width: 60px;
+        }
+
+        .nav-item.active {
+            color: #7c9ae6;
+            transform: scale(1.05);
+        }
+
+        .nav-icon {
+            font-size: 1.4rem;
+            margin-bottom: 4px;
+        }
+
+        /* 1. 呼吸模块 */
+        .breath-circle-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        .breath-circle {
+            width: 220px;
+            height: 220px;
+            background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 1.5rem;
+            box-shadow: 0 10px 40px rgba(142, 197, 252, 0.4);
+            transform: scale(1);
+            position: relative;
+        }
+
+        .breath-text {
+            margin-top: 40px;
+            font-size: 1.2rem;
+            color: #666;
+            min-height: 1.5em;
+            text-align: center;
+        }
+
+        .breath-control {
+            margin-top: 30px;
+            padding: 15px 40px;
+            border: none;
+            background: #fff;
+            box-shadow: 0 5px 15px rgba(124, 154, 230, 0.15);
+            border-radius: 30px;
+            color: #7c9ae6;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        /* 2. 泡泡纸模块 */
+        .bubble-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* 手机端每行4个更合适 */
+            gap: 15px;
+            padding: 20px 0;
+        }
+
+        .bubble {
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), rgba(142, 197, 252, 0.4));
+            border-radius: 50%;
+            box-shadow: inset 2px 2px 5px rgba(255,255,255,1), 2px 5px 10px rgba(166, 185, 204, 0.3);
+            transition: all 0.1s;
+        }
+
+        .bubble.popped {
+            background: rgba(200,200,200,0.1);
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.05);
+            transform: scale(0.9);
+        }
+
+        .bubble-reset {
+            margin-top: 20px;
+            color: #999;
+            text-decoration: underline;
+            padding: 10px;
+        }
+
+        /* 3. 日记模块 */
+        .journal-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        textarea {
+            width: 100%;
+            flex: 1;
+            border: none;
+            background: rgba(255,255,255,0.7);
+            border-radius: 20px;
+            padding: 20px;
+            font-size: 1rem;
+            color: #555;
+            resize: none;
+            outline: none;
+            margin-bottom: 20px;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.02);
+            font-family: inherit;
+        }
+
+        .journal-actions {
+            display: flex;
+            gap: 15px;
+            width: 100%;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 15px;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .btn-save { background: #e0c3fc; color: #5d4e6d; }
+        .btn-burn { background: #ffcba4; color: #7a5e4b; }
+
+        /* 4. 卡片模块 */
+        .card-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            perspective: 1000px;
+        }
+
+        .affirmation-card {
+            width: 90%;
+            background: white;
+            border-radius: 25px;
+            padding: 40px 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.08);
+            transition: transform 0.2s;
+            position: relative;
+            min-height: 350px;
+        }
+        
+        .affirmation-card:active {
+            transform: scale(0.98);
+        }
+
+        .affirmation-text {
+            font-size: 1.3rem;
+            line-height: 1.6;
+            color: #666;
+            margin-bottom: 30px;
+            font-weight: 500;
+        }
+
+        .affirmation-hint {
+            position: absolute;
+            bottom: 20px;
+            font-size: 0.8rem;
+            color: #ccc;
+        }
+
+        /* 碎纸机动画 */
+        @keyframes shred {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            50% { transform: translateY(50px) scale(0.8) skew(20deg); opacity: 0.5; }
+            100% { transform: translateY(100px) scale(0) skew(40deg); opacity: 0; }
+        }
+        
+        .shredding {
+            animation: shred 0.8s forwards;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="background-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <div class="app-container">
+        <header>
+            <h1>MoonFlow</h1>
+        </header>
+
+        <main class="content-area">
+            
+            <!-- 1. 呼吸 -->
+            <section id="section-breath" class="section active">
+                <div class="breath-circle-container">
+                    <div class="breath-circle" id="breathCircle">吸气</div>
+                    <div class="breath-text" id="breathText">准备开始...</div>
+                </div>
+                <button class="breath-control" id="breathBtn">开始 4-7-8 呼吸</button>
+            </section>
+
+            <!-- 2. 捏泡泡 -->
+            <section id="section-bubble" class="section">
+                <h2 style="margin-bottom: 10px; font-size: 1rem; font-weight: normal; color: #888;">戳破焦虑</h2>
+                <div class="bubble-grid" id="bubbleGrid"></div>
+                <div class="bubble-reset" onclick="resetBubbles()">刷新一张</div>
+            </section>
+
+            <!-- 3. 日记 -->
+            <section id="section-journal" class="section">
+                <textarea id="journalInput" placeholder="写下现在的感受...\n如果不开心，可以点击“粉碎烦恼”\n如果想留念，点击“存入心底”"></textarea>
+                <div class="journal-actions">
+                    <button class="btn btn-burn" onclick="burnJournal()">🌪️ 粉碎烦恼</button>
+                    <button class="btn btn-save" onclick="saveJournal()">💜 存入心底</button>
+                </div>
+                <div id="savedMessage" style="margin-top:15px; color:#e0c3fc; opacity:0; transition:opacity 0.5s; text-align:center;">已保存到手机</div>
+            </section>
+
+            <!-- 4. 抱抱卡片 -->
+            <section id="section-card" class="section">
+                <div class="card-container">
+                    <div class="affirmation-card" onclick="nextCard()">
+                        <div class="affirmation-text" id="cardText">
+                            PMDD 不是你的错，<br>你正在经历一场荷尔蒙的风暴，<br>但风暴终会过去。
+                        </div>
+                        <div class="affirmation-hint">点击卡片切换</div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <nav class="nav-bar">
+            <div class="nav-item active" onclick="switchTab('breath', this)">
+                <span class="nav-icon">🌬️</span>
+                <span>呼吸</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('bubble', this)">
+                <span class="nav-icon">🫧</span>
+                <span>解压</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('journal', this)">
+                <span class="nav-icon">📝</span>
+                <span>树洞</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('card', this)">
+                <span class="nav-icon">🫂</span>
+                <span>抱抱</span>
+            </div>
+        </nav>
+    </div>
+
+    <script>
+        // 1. 导航切换
+        function switchTab(tabId, navElement) {
+            document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+            document.getElementById('section-' + tabId).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            navElement.classList.add('active');
+            if(tabId !== 'breath') stopBreathing();
+        }
+
+        // 2. 呼吸逻辑 (4-7-8)
+        let breathInterval;
+        let isBreathing = false;
+        const breathCircle = document.getElementById('breathCircle');
+        const breathText = document.getElementById('breathText');
+        const breathBtn = document.getElementById('breathBtn');
+
+        breathBtn.addEventListener('click', () => {
+            isBreathing ? stopBreathing() : startBreathing();
+        });
+
+        function startBreathing() {
+            isBreathing = true;
+            breathBtn.innerText = "停止";
+            breathText.innerText = "准备...";
+            breathCycle();
+            breathInterval = setInterval(breathCycle, 19000); 
+        }
+
+        function stopBreathing() {
+            isBreathing = false;
+            clearInterval(breathInterval);
+            breathBtn.innerText = "开始 4-7-8 呼吸";
+            breathText.innerText = "准备开始...";
+            breathCircle.innerText = "吸气";
+            breathCircle.style.transform = 'scale(1)';
+            breathCircle.style.transition = 'transform 0.5s ease';
+            if(window.breathTimers) window.breathTimers.forEach(t => clearTimeout(t));
+        }
+
+        function breathCycle() {
+            window.breathTimers = [];
+            // 吸气 4s
+            breathText.innerText = "用鼻子吸气...";
+            breathCircle.innerText = "吸";
+            breathCircle.style.transition = 'transform 4s ease-in-out';
+            breathCircle.style.transform = 'scale(1.3)';
+
+            // 屏息 7s
+            let t1 = setTimeout(() => {
+                if(!isBreathing) return;
+                breathText.innerText = "保持屏息...";
+                breathCircle.innerText = "停";
+                breathCircle.style.transition = 'none'; 
+            }, 4000);
+
+            // 呼气 8s
+            let t2 = setTimeout(() => {
+                if(!isBreathing) return;
+                breathText.innerText = "用嘴缓慢呼气...";
+                breathCircle.innerText = "呼";
+                breathCircle.style.transition = 'transform 8s ease-in-out';
+                breathCircle.style.transform = 'scale(1)';
+            }, 11000);
+
+            window.breathTimers.push(t1, t2);
+        }
+
+        // 3. 泡泡纸逻辑
+        const bubbleGrid = document.getElementById('bubbleGrid');
+        function initBubbles() {
+            bubbleGrid.innerHTML = '';
+            for (let i = 0; i < 20; i++) {
+                const b = document.createElement('div');
+                b.className = 'bubble';
+                b.onclick = function() {
+                    if (!this.classList.contains('popped')) {
+                        this.classList.add('popped');
+                    }
+                };
+                bubbleGrid.appendChild(b);
+            }
+        }
+        function resetBubbles() {
+            const bubbles = document.querySelectorAll('.bubble');
+            bubbles.forEach(b => { b.style.opacity = '0'; b.style.transform = 'scale(0)'; });
+            setTimeout(initBubbles, 300);
+        }
+        initBubbles();
+
+        // 4. 日记逻辑
+        const journalInput = document.getElementById('journalInput');
+        const savedContent = localStorage.getItem('moonflow_journal');
+        if (savedContent) journalInput.value = savedContent;
+
+        function saveJournal() {
+            localStorage.setItem('moonflow_journal', journalInput.value);
+            const msg = document.getElementById('savedMessage');
+            msg.style.opacity = 1;
+            setTimeout(() => msg.style.opacity = 0, 2000);
+        }
+
+        function burnJournal() {
+            if(journalInput.value.trim() === "") return;
+            journalInput.classList.add('shredding');
+            setTimeout(() => {
+                journalInput.value = "";
+                localStorage.removeItem('moonflow_journal');
+                journalInput.classList.remove('shredding');
+                alert("那些烦恼已经随风而去了。");
+            }, 800);
+        }
+
+        // 5. 抱抱卡片
+        const affirmations = [
+            "PMDD 不是你的错，这只是身体的一场感冒。",
+            "你不需要每时每刻都做到完美，这就很好了。",
+            "今天的坏情绪不代表明天也是坏的。",
+            "允许自己休息，允许自己什么都不做。",
+            "你很安全，你被爱着。",
+            "身体在保护你，即使这种感觉很糟糕。",
+            "深呼吸，这只是激素在说话，不是真实的你。",
+            "给自己泡杯热茶，抱抱那个受伤的小孩。",
+            "不需要向任何人解释你的痛苦，你自己懂就好。",
+            "这个阶段会过去的，就像每一次月亮盈亏一样。"
+        ];
+        const cardText = document.getElementById('cardText');
+        function nextCard() {
+            cardText.style.opacity = 0;
+            setTimeout(() => {
+                cardText.innerHTML = affirmations[Math.floor(Math.random() * affirmations.length)];
+                cardText.style.opacity = 1;
+            }, 200);
+        }
+    </script>
+</body>
+</html>
